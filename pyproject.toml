@@ -1,0 +1,12 @@
+[project]
+name = "hooseat"
+version = "0.1.0"
+requires-python = ">=3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+# One event loop for the whole session: the app's engine/redis pools and the
+# test fixtures must share it, or asyncpg/redis connections bind to a dead loop.
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
