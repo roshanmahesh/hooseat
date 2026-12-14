@@ -49,3 +49,16 @@ async def health(
         database=db_status,
         redis=redis_status,
     )
+
+
+@router.get("/health/live")
+async def live() -> dict[str, str]:
+    """Liveness: the process is up and serving. No dependency checks.
+
+    This is what the load balancer and ECS probe. If it checked Postgres and
+    Redis, a Redis outage would mark every task unhealthy and ECS would keep
+    killing and replacing them, turning a degraded-but-working API (confirm
+    falls back to Postgres, seat maps skip the cache) into a full outage.
+    /health above is the deep check, for dashboards and alarms.
+    """
+    return {"status": "ok"}

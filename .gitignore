@@ -10,3 +10,10 @@ htmlcov/
 .DS_Store
 loadtests/data/
 loadtests/results/
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+infra/app/backend.hcl
+*.tfplan

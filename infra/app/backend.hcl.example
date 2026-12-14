@@ -1,0 +1,6 @@
+# Copy to backend.hcl (from `terraform output backend_config` in infra/bootstrap).
+bucket         = "hooseat-tfstate-123456789012"
+key            = "hooseat/app.tfstate"
+region         = "us-east-1"
+dynamodb_table = "hooseat-tfstate-lock"
+encrypt        = true

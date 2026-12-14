@@ -39,3 +39,12 @@ async def test_health_reports_database_down(client):
 
     assert response.status_code == 503
     assert response.json() == {"status": "error", "database": "error", "redis": "ok"}
+
+
+async def test_liveness_ignores_dependencies(client):
+    app.dependency_overrides[get_redis] = lambda: FailingRedis()
+
+    response = await client.get("/health/live")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
