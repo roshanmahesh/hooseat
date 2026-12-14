@@ -35,6 +35,11 @@ def _aligned(column: str) -> str:
 class Reservation(TimestampMixin, Base):
     """One booking: a contiguous range of 30-minute slots on one seat.
 
+    Status meanings: CONFIRMED (a booking; "past" is decided by slot_end, not
+    status), CANCELLED (user cancelled; slot rows deleted), EXPIRED (a hold
+    that was never confirmed, recorded by the sweeper for metrics; it never
+    had slot rows).
+
     This row is the booking's record and history. It does NOT by itself stop
     double-booking; see ReservationSlot for that.
     """
@@ -43,6 +48,15 @@ class Reservation(TimestampMixin, Base):
     __table_args__ = (
         # Same Idempotency-Key from the same user must map to one booking.
         UniqueConstraint("user_id", "idempotency_key"),
+        # A hold becomes at most one reservation row: CONFIRMED, or EXPIRED if
+        # the sweeper recorded it as never confirmed. Never both.
+        UniqueConstraint("hold_id"),
+        # Bookings made by a user always carry their Idempotency-Key; only
+        # sweeper-written EXPIRED rows have none.
+        CheckConstraint(
+            "status = 'EXPIRED' OR idempotency_key IS NOT NULL",
+            name="idempotency_key_required",
+        ),
         CheckConstraint("slot_end > slot_start", name="end_after_start"),
         CheckConstraint(
             f"slot_end - slot_start <= interval '{MAX_BOOKING_HOURS} hours'",
@@ -66,7 +80,8 @@ class Reservation(TimestampMixin, Base):
         Enum(ReservationStatus, name="reservation_status"),
         default=ReservationStatus.CONFIRMED,
     )
-    idempotency_key: Mapped[str] = mapped_column(String(255))
+    idempotency_key: Mapped[str | None] = mapped_column(String(255))
+    hold_id: Mapped[str | None] = mapped_column(String(64))
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship()

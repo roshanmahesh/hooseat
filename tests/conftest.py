@@ -87,3 +87,61 @@ async def session() -> AsyncIterator[AsyncSession]:
 async def client() -> AsyncIterator[AsyncClient]:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
+
+
+# ---------------------------------------------------------------------------
+# Domain helpers shared by booking/hold tests
+# ---------------------------------------------------------------------------
+
+from datetime import datetime, timedelta  # noqa: E402
+
+from redis.asyncio import Redis  # noqa: E402
+
+from app.core import clock  # noqa: E402
+from app.core.security import create_access_token  # noqa: E402
+from app.models import Floor, Library, Seat, User  # noqa: E402
+from app.services.slots import SLOT, floor_to_slot  # noqa: E402
+
+
+def slot_at(hours_ahead: float = 24, plus_slots: int = 0) -> datetime:
+    """A 30-minute-aligned time comfortably in the future."""
+    return floor_to_slot(clock.utcnow() + timedelta(hours=hours_ahead)) + plus_slots * SLOT
+
+
+def hold_body(seat_id: int, start: datetime, slots: int = 1) -> dict:
+    return {
+        "seat_id": seat_id,
+        "slot_start": start.isoformat(),
+        "slot_end": (start + slots * SLOT).isoformat(),
+    }
+
+
+def dead_redis() -> Redis:
+    """A client pointed at a port nothing listens on: every call fails fast,
+    exactly like a Redis outage does for the app."""
+    return Redis.from_url(
+        "redis://127.0.0.1:1/0", decode_responses=True, socket_connect_timeout=0.2
+    )
+
+
+@pytest.fixture
+async def seats(session) -> list[Seat]:
+    floor_seats = [Seat(label=f"2A{i}", x=i, y=0) for i in range(1, 4)]
+    session.add(Library(name="Test Library", floors=[Floor(name="L2", level=2, seats=floor_seats)]))
+    await session.commit()
+    return floor_seats
+
+
+@pytest.fixture
+def make_user(session):
+    counter = {"n": 0}
+
+    async def _make(email: str | None = None, role: str = "student") -> tuple[User, dict]:
+        counter["n"] += 1
+        user = User(email=email or f"user{counter['n']}@virginia.edu", hashed_password="x")
+        session.add(user)
+        await session.commit()
+        token = create_access_token(user.id, role)
+        return user, {"Authorization": f"Bearer {token}"}
+
+    return _make

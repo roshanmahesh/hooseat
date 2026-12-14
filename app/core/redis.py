@@ -4,6 +4,11 @@ from app.core.config import get_settings
 
 _client: Redis | None = None
 
+# Bounded timeouts: a hung Redis must turn into a fast error the services can
+# handle (fail closed for holds, fail open for confirm/rate limits), not a
+# request that hangs until the load balancer gives up.
+SOCKET_TIMEOUT_SECONDS = 2.0
+
 
 def get_redis() -> Redis:
     """Return the process-wide Redis client, creating it on first use.
@@ -13,7 +18,12 @@ def get_redis() -> Redis:
     """
     global _client
     if _client is None:
-        _client = Redis.from_url(get_settings().redis_url, decode_responses=True)
+        _client = Redis.from_url(
+            get_settings().redis_url,
+            decode_responses=True,
+            socket_connect_timeout=SOCKET_TIMEOUT_SECONDS,
+            socket_timeout=SOCKET_TIMEOUT_SECONDS,
+        )
     return _client
 
 
