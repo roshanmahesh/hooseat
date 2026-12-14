@@ -195,7 +195,8 @@ async def test_expired_holds_are_swept_logged_and_counted(client, seats, make_us
     # Swept exactly once, even if the sweeper runs again (or on another instance).
     assert await holds.sweep_expired_holds(redis, SessionLocal, now=later) == 0
     assert await holds.expired_count(redis) == 1
-    metrics = await client.get("/holds/metrics", headers=headers)
+    _, admin = await make_user(role="admin")
+    metrics = await client.get("/admin/metrics", headers=admin)
     assert metrics.json() == {"holds_expired": 1}
 
     async with SessionLocal() as s:

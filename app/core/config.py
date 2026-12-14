@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     hold_sweep_interval_seconds: float = 1
     booking_horizon_days: int = 14
 
+    # Rate limits (per minute). Login is per client IP; the rest per user.
+    rate_limit_enabled: bool = True
+    rate_limit_login: int = 5
+    rate_limit_holds: int = 10
+    rate_limit_confirms: int = 20
+    rate_limit_reads: int = 120
+
     # Background work (hold sweeper). Off in tests, which call it directly.
     run_background_tasks: bool = True
 

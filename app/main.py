@@ -6,7 +6,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.api.admin import router as admin_router
+from app.api.auth import router as auth_router
 from app.api.bookings import router as bookings_router
+from app.api.catalog import router as catalog_router
 from app.api.health import router as health_router
 from app.api.holds import router as holds_router
 from app.core.config import get_settings
@@ -57,5 +60,8 @@ async def service_error_handler(request: Request, exc: ServiceError) -> JSONResp
 
 
 app.include_router(health_router)
+app.include_router(auth_router)
+app.include_router(catalog_router)
 app.include_router(holds_router)
 app.include_router(bookings_router)
+app.include_router(admin_router)

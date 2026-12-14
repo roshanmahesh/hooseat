@@ -24,6 +24,10 @@ if urlparse(TEST_REDIS_URL).path.lstrip("/") != "15":
 
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["REDIS_URL"] = TEST_REDIS_URL
+# Minimum bcrypt cost: password hashing correctness doesn't depend on it, and
+# the default (12) would make auth tests take seconds each.
+os.environ["BCRYPT_ROUNDS"] = "4"
+os.environ["RUN_BACKGROUND_TASKS"] = "false"
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
@@ -99,7 +103,7 @@ from redis.asyncio import Redis  # noqa: E402
 
 from app.core import clock  # noqa: E402
 from app.core.security import create_access_token  # noqa: E402
-from app.models import Floor, Library, Seat, User  # noqa: E402
+from app.models import Floor, Library, Seat, User, UserRole  # noqa: E402
 from app.services.slots import SLOT, floor_to_slot  # noqa: E402
 
 
@@ -138,7 +142,11 @@ def make_user(session):
 
     async def _make(email: str | None = None, role: str = "student") -> tuple[User, dict]:
         counter["n"] += 1
-        user = User(email=email or f"user{counter['n']}@virginia.edu", hashed_password="x")
+        user = User(
+            email=email or f"user{counter['n']}@virginia.edu",
+            hashed_password="x",
+            role=UserRole(role),
+        )
         session.add(user)
         await session.commit()
         token = create_access_token(user.id, role)
