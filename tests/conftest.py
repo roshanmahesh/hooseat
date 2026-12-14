@@ -68,6 +68,9 @@ async def migrated_database() -> AsyncIterator[None]:
         await connection.execute(text("CREATE SCHEMA public"))
     await run_alembic(command.upgrade, "head")
     yield
+    from app.services.ws_hub import hub
+
+    await hub.stop()
     await engine.dispose()
 
 

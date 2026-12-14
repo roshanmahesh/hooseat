@@ -283,6 +283,9 @@ async def create_hold(
     # commits and releases, then our Lua succeeds on a booked slot.
     if await _any_slot_booked(session, seat.id, slots):
         await release_keys(redis, hold)
+        # A seat-map read in the last few ms may have cached this momentary
+        # "held"; bump the version without announcing anything.
+        await events.invalidate(redis, hold.floor_id)
         raise Conflict("seat_unavailable", "That seat is already held or booked for this time.")
 
     logger.info(

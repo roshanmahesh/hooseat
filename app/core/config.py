@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     hold_sweep_interval_seconds: float = 1
     booking_horizon_days: int = 14
 
+    # Seat map: "a day" is a calendar day on campus.
+    campus_timezone: str = "America/New_York"
+    seat_map_cache_seconds: int = 30
+
     # Rate limits (per minute). Login is per client IP; the rest per user.
     rate_limit_enabled: bool = True
     rate_limit_login: int = 5

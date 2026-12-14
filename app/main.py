@@ -12,11 +12,13 @@ from app.api.bookings import router as bookings_router
 from app.api.catalog import router as catalog_router
 from app.api.health import router as health_router
 from app.api.holds import router as holds_router
+from app.api.ws import router as ws_router
 from app.core.config import get_settings
 from app.core.db import SessionLocal, engine
 from app.core.errors import ServiceError
 from app.core.redis import close_redis, get_redis
 from app.services.holds import sweep_expired_holds
+from app.services.ws_hub import hub
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -39,6 +41,7 @@ async def lifespan(app: FastAPI):
     if get_settings().run_background_tasks:
         tasks.append(asyncio.create_task(_hold_sweeper()))
     yield
+    await hub.stop()
     for task in tasks:
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
@@ -65,3 +68,4 @@ app.include_router(catalog_router)
 app.include_router(holds_router)
 app.include_router(bookings_router)
 app.include_router(admin_router)
+app.include_router(ws_router)

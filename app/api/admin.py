@@ -19,7 +19,7 @@ from app.schemas.catalog import (
     SeatOut,
     SeatUpdate,
 )
-from app.services import catalog, holds
+from app.services import catalog, events, holds
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
@@ -55,9 +55,16 @@ async def create_floor(
 
 
 @router.patch("/floors/{floor_id}", response_model=FloorOut)
-async def update_floor(floor_id: int, body: FloorUpdate, session: AsyncSession = Depends(get_session)):
+async def update_floor(
+    floor_id: int,
+    body: FloorUpdate,
+    session: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+):
     changes = body.model_dump(exclude_unset=True)
-    return FloorOut.model_validate(await catalog.update_floor(session, floor_id, changes))
+    floor = await catalog.update_floor(session, floor_id, changes)
+    await events.floor_changed(redis, floor_id)
+    return FloorOut.model_validate(floor)
 
 
 @router.delete("/floors/{floor_id}", status_code=NO_CONTENT)
@@ -66,20 +73,41 @@ async def delete_floor(floor_id: int, session: AsyncSession = Depends(get_sessio
     return Response(status_code=NO_CONTENT)
 
 
+# Seat layout changes invalidate that floor's cached maps and tell live
+# clients to refetch.
 @router.post("/floors/{floor_id}/seats", response_model=SeatOut, status_code=status.HTTP_201_CREATED)
-async def create_seat(floor_id: int, body: SeatCreate, session: AsyncSession = Depends(get_session)):
-    return SeatOut.model_validate(await catalog.create_seat(session, floor_id, body.model_dump()))
+async def create_seat(
+    floor_id: int,
+    body: SeatCreate,
+    session: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+):
+    seat = await catalog.create_seat(session, floor_id, body.model_dump())
+    await events.floor_changed(redis, floor_id)
+    return SeatOut.model_validate(seat)
 
 
 @router.patch("/seats/{seat_id}", response_model=SeatOut)
-async def update_seat(seat_id: int, body: SeatUpdate, session: AsyncSession = Depends(get_session)):
+async def update_seat(
+    seat_id: int,
+    body: SeatUpdate,
+    session: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+):
     changes = body.model_dump(exclude_unset=True)
-    return SeatOut.model_validate(await catalog.update_seat(session, seat_id, changes))
+    seat = await catalog.update_seat(session, seat_id, changes)
+    await events.floor_changed(redis, seat.floor_id)
+    return SeatOut.model_validate(seat)
 
 
 @router.delete("/seats/{seat_id}", status_code=NO_CONTENT)
-async def delete_seat(seat_id: int, session: AsyncSession = Depends(get_session)):
-    await catalog.delete_seat(session, seat_id)
+async def delete_seat(
+    seat_id: int,
+    session: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+):
+    floor_id = await catalog.delete_seat(session, seat_id)
+    await events.floor_changed(redis, floor_id)
     return Response(status_code=NO_CONTENT)
 
 
