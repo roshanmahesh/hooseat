@@ -1,0 +1,11 @@
+{
+  "clients_requested": 60,
+  "clients_connected": 60,
+  "clients_receiving_updates": 60,
+  "seat_updates_total": 6000,
+  "seat_updates_per_client_min": 100,
+  "seat_updates_per_client_median": 100.0,
+  "seat_updates_per_client_max": 100,
+  "errors": [],
+  "error_count": 0
+}

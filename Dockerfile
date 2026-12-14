@@ -19,4 +19,7 @@ EXPOSE 8000
 # per-IP rate limits see real clients, not the load balancer. Trusting any
 # forwarder is safe only because the task's security group admits traffic
 # from the ALB alone.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# --timeout-keep-alive 75: longer than the ALB's 60 s idle timeout. If the app
+# closed idle keep-alive connections first, the ALB could send a request down
+# a socket the app just closed and return a 502 (AWS's documented guidance).
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--timeout-keep-alive", "75"]

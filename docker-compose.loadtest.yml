@@ -1,0 +1,28 @@
+# Load-test overrides: production-like API (4 worker processes, no reload,
+# no access log) and a Locust container on the same network.
+#   docker compose -f docker-compose.yml -f docker-compose.loadtest.yml ...
+# See loadtests/run.sh.
+services:
+  api:
+    # One line on purpose: in a YAML folded block, more-indented lines keep
+    # their newlines, and sh would run "--workers 4 ..." as a separate command
+    # (an earlier run silently got a single worker that way).
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4 --no-access-log --timeout-keep-alive 75 --proxy-headers --forwarded-allow-ips '*'"]
+    environment:
+      # 4 workers x (10 + 10) = 80 connections, under max_connections below.
+      DB_POOL_SIZE: "10"
+      DB_MAX_OVERFLOW: "10"
+
+  postgres:
+    command: postgres -c max_connections=200
+
+  locust:
+    image: locustio/locust:2.48.0
+    profiles: ["loadtest"]
+    depends_on: [api]
+    volumes:
+      - ./loadtests:/mnt/locust
+    environment:
+      HOOSEAT_DATA: /mnt/locust/data/run.json
+      HOOSEAT_RESULTS: /mnt/locust/results
+    working_dir: /mnt/locust

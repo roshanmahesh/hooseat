@@ -1,0 +1,8 @@
+{
+  "booking_confirmed": 50,
+  "hold_lost_409": 144,
+  "hold_won": 50,
+  "saw_sold_out": 2450,
+  "seatmap_cache_hit": 170259,
+  "seatmap_cache_miss": 612
+}

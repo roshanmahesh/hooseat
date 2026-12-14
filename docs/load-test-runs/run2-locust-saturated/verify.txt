@@ -1,0 +1,36 @@
+1. Slots claimed by more than one CONFIRMED booking (must be 0)
+ double_booked_slots 
+---------------------
+                   0
+(1 row)
+
+2. Overlapping CONFIRMED reservations on the same seat, by time range (must be 0)
+ overlapping_reservation_pairs 
+-------------------------------
+                             0
+(1 row)
+
+3. Users with more than one active CONFIRMED booking (must be 0)
+ users_with_multiple_active 
+----------------------------
+                          0
+(1 row)
+
+4. CONFIRMED reservations missing slot rows (must be 0)
+ confirmed_without_slots 
+-------------------------
+                       0
+(1 row)
+
+5. Load-test floor: bookings and distinct seats booked
+ confirmed_bookings | distinct_seats_booked | distinct_winners 
+--------------------+-----------------------+------------------
+                 50 |                    50 |               50
+(1 row)
+
+6. Reservation rows by status (load-test floor)
+  status   | count 
+-----------+-------
+ CONFIRMED |    50
+(1 row)
+
