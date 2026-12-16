@@ -1,14 +1,13 @@
 # HooSeat
 
 A seat reservation app for UVA libraries. Students open a live floor map, hold a seat for a
-block of 30-minute slots, and confirm the booking. I built it to stay correct when thousands
-of students try to book the same seats at the same moment.
+block of 30-minute slots, and confirm the booking. Bookings stay consistent under heavy concurrent load, with each seat going to exactly one student.
 
 ![Floor map with free, taken and booked seats, and the booking panel](docs/screenshots/floor-map.png)
 
 ## Results
 
-I load tested it locally with 2,500 simulated students racing for 50 seats in the same slot:
+After load testing locally with 2,500 simulated students racing for 50 seats in the same slot:
 
 - 0 double-bookings. All 50 seats went to 50 different students.
 - 222,659 requests with 0 failures.
