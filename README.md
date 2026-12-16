@@ -236,6 +236,6 @@ alembic/      migrations (0001 schema · 0002 hold_id · 0003 roles + refresh to
 tests/        pytest suite
 loadtests/    Locust scenario, WebSocket listeners, integrity SQL, runner
 infra/        Terraform: bootstrap/ (state backend) and app/ (the stack)
-docs/         design notes, load-test results
+docs/         design notes, load-test results, deployment
 .github/      CI/CD workflow
 ```
