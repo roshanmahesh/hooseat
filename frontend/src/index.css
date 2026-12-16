@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/* UVA-inspired palette: navy (#232D4B) and orange (#E57200), plus tints. */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-navy-50: #f2f4f9;
+  --color-navy-100: #e1e6f0;
+  --color-navy-200: #c4cce0;
+  --color-navy-300: #98a5c4;
+  --color-navy-400: #6676a0;
+  --color-navy-500: #47577f;
+  --color-navy-600: #344266;
+  --color-navy-700: #2a3657;
+  --color-navy-800: #232d4b;
+  --color-navy-900: #171e33;
+  --color-navy-950: #0e1322;
+
+  --color-orange-50: #fff5ec;
+  --color-orange-100: #fde6d2;
+  --color-orange-200: #fbcaa0;
+  --color-orange-300: #f6a663;
+  --color-orange-400: #f08a33;
+  --color-orange-500: #e57200;
+  --color-orange-600: #c75f00;
+  --color-orange-700: #a04b04;
+  --color-orange-800: #7f3d0a;
+
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-slate-50 font-sans text-slate-900 antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-orange-500;
+  }
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition
+    disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-orange-500 text-white shadow-sm shadow-orange-700/20 hover:bg-orange-600 active:bg-orange-700;
+}
+@utility btn-ghost {
+  @apply btn border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50;
+}
+@utility card {
+  @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-navy-900/[0.03];
+}
+@utility input {
+  @apply block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[15px] text-slate-900 shadow-sm
+    placeholder:text-slate-400 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15 focus:outline-none
+    aria-[invalid=true]:border-red-400 aria-[invalid=true]:focus:ring-red-500/15;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-slate-700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

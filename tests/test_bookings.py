@@ -317,3 +317,24 @@ async def test_finished_booking_cannot_be_cancelled(client, seats, make_user, mo
 
     async with SessionLocal() as s:
         assert (await s.get(Reservation, booking["id"])).status == ReservationStatus.CONFIRMED
+
+
+async def test_bookings_include_seat_location(client, seats, make_user):
+    _, headers = await make_user()
+    hold = await _hold(client, headers, seats[0].id, slot_at())
+    expected = {
+        "id": seats[0].id,
+        "label": "2A1",
+        "floor_id": seats[0].floor_id,
+        "floor_name": "L2",
+        "library_name": "Test Library",
+    }
+
+    confirmed = (await _confirm(client, headers, hold)).json()
+    listed = (await client.get("/bookings", headers=headers)).json()
+    fetched = (await client.get(f"/bookings/{confirmed['id']}", headers=headers)).json()
+    cancelled = (await client.post(f"/bookings/{confirmed['id']}/cancel", headers=headers)).json()
+
+    for body in (confirmed, listed[0], fetched, cancelled):
+        assert body["location"] == {**expected, "library_id": body["location"]["library_id"]}
+    assert cancelled["status"] == "CANCELLED"

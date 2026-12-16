@@ -1,3 +1,15 @@
+# --- Stage 1: build the React frontend -----------------------------------------
+# $BUILDPLATFORM: run Node natively on the build machine (an arm64 Mac building
+# the amd64 image skips QEMU emulation here). The output is static files, so
+# the architecture it's built on doesn't matter.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+# --- Stage 2: the API, which also serves the built frontend -------------------
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -13,6 +25,10 @@ RUN pip install -r requirements.txt \
     && if [ "$INSTALL_DEV" = "true" ]; then pip install -r requirements-dev.txt; fi
 
 COPY . .
+# Outside /app on purpose: docker-compose bind-mounts the source over /app in
+# dev, which would hide a build placed there.
+COPY --from=frontend /frontend/dist /srv/frontend
+ENV FRONTEND_DIST=/srv/frontend
 
 EXPOSE 8000
 # --proxy-headers: behind the ALB, take the client IP from X-Forwarded-For so

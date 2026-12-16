@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     rate_limit_confirms: int = 20
     rate_limit_reads: int = 120
 
+    # Built React app (npm run build in frontend/). Served at / when present;
+    # the Docker image sets this to /srv/frontend.
+    frontend_dist: str = "frontend/dist"
+
     # Background work (hold sweeper). Off in tests, which call it directly.
     run_background_tasks: bool = True
 

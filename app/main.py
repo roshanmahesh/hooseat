@@ -16,6 +16,7 @@ from app.api.ws import router as ws_router
 from app.core.config import get_settings
 from app.core.db import SessionLocal, engine
 from app.core.errors import ServiceError
+from app.core.frontend import register_frontend
 from app.core.redis import close_redis, get_redis
 from app.services.holds import sweep_expired_holds
 from app.services.ws_hub import hub
@@ -69,3 +70,5 @@ app.include_router(holds_router)
 app.include_router(bookings_router)
 app.include_router(admin_router)
 app.include_router(ws_router)
+# Last: the SPA catch-all must come after every API route.
+register_frontend(app, get_settings().frontend_dist)

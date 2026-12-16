@@ -25,6 +25,15 @@ class BookingConfirm(BaseModel):
     hold_token: str
 
 
+class BookingLocation(BaseModel):
+    id: int
+    label: str
+    floor_id: int
+    floor_name: str
+    library_id: int
+    library_name: str
+
+
 class BookingOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -35,6 +44,9 @@ class BookingOut(BaseModel):
     status: ReservationStatus
     created_at: datetime
     cancelled_at: datetime | None
+    # Where the booking is. Filled in by the router, not read from the ORM object
+    # (a `seat` attribute would trigger an async lazy load).
+    location: BookingLocation | None = None
 
 
 class HoldMetrics(BaseModel):

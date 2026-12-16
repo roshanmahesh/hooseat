@@ -124,3 +124,32 @@ async def delete_seat(session: AsyncSession, seat_id: int) -> int:
     await session.delete(seat)
     await _commit(session, "seat")
     return floor_id
+
+
+async def seat_locations(session: AsyncSession, seat_ids: set[int]) -> dict[int, dict[str, Any]]:
+    """Seat label plus floor and library names for each seat, in one query.
+
+    Lets a booking say *where* it is ("Clemons Library, Level 2, seat 2A3")
+    without the client fetching every floor to find the seat.
+    """
+    if not seat_ids:
+        return {}
+    rows = await session.execute(
+        select(
+            Seat.id, Seat.label, Floor.id, Floor.name, Library.id, Library.name
+        )
+        .join(Floor, Seat.floor_id == Floor.id)
+        .join(Library, Floor.library_id == Library.id)
+        .where(Seat.id.in_(seat_ids))
+    )
+    return {
+        seat_id: {
+            "id": seat_id,
+            "label": label,
+            "floor_id": floor_id,
+            "floor_name": floor_name,
+            "library_id": library_id,
+            "library_name": library_name,
+        }
+        for seat_id, label, floor_id, floor_name, library_id, library_name in rows
+    }

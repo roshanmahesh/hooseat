@@ -5,11 +5,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user, limit_confirms, limit_reads
 from app.core.db import get_session
 from app.core.redis import get_redis
-from app.models import User
-from app.schemas.bookings import BookingConfirm, BookingOut
-from app.services import bookings
+from app.models import Reservation, User
+from app.schemas.bookings import BookingConfirm, BookingLocation, BookingOut
+from app.services import bookings, catalog
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
+
+
+async def _out(session: AsyncSession, reservations: list[Reservation]) -> list[BookingOut]:
+    locations = await catalog.seat_locations(session, {r.seat_id for r in reservations})
+    out = []
+    for r in reservations:
+        booking = BookingOut.model_validate(r)
+        if (location := locations.get(r.seat_id)) is not None:
+            booking.location = BookingLocation.model_validate(location)
+        out.append(booking)
+    return out
 
 
 @router.post(
@@ -33,14 +44,14 @@ async def confirm_booking(
         session, redis, user, body.hold_token, idempotency_key
     )
     response.headers["Idempotent-Replayed"] = "false" if created else "true"
-    return BookingOut.model_validate(reservation)
+    return (await _out(session, [reservation]))[0]
 
 
 @router.get("", response_model=list[BookingOut], dependencies=[Depends(limit_reads)])
 async def list_bookings(
     user: User = Depends(get_current_user), session: AsyncSession = Depends(get_session)
 ) -> list[BookingOut]:
-    return [BookingOut.model_validate(r) for r in await bookings.list_for_user(session, user)]
+    return await _out(session, await bookings.list_for_user(session, user))
 
 
 @router.get("/{booking_id}", response_model=BookingOut, dependencies=[Depends(limit_reads)])
@@ -49,7 +60,7 @@ async def get_booking(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> BookingOut:
-    return BookingOut.model_validate(await bookings.get_for_user(session, user, booking_id))
+    return (await _out(session, [await bookings.get_for_user(session, user, booking_id)]))[0]
 
 
 @router.post(
@@ -61,4 +72,4 @@ async def cancel_booking(
     session: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
 ) -> BookingOut:
-    return BookingOut.model_validate(await bookings.cancel(session, redis, user, booking_id))
+    return (await _out(session, [await bookings.cancel(session, redis, user, booking_id)]))[0]

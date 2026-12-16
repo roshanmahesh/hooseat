@@ -12,7 +12,7 @@ burst), and 60/60 WebSocket clients receiving every update.
 
 - **Stack:** Python 3.13 · FastAPI · Pydantic v2 · SQLAlchemy 2 (async) + Alembic · PostgreSQL 16 · Redis 7
 - **Infra:** AWS ECS Fargate · RDS · ElastiCache · ALB · ECR · Terraform · GitHub Actions
-- **Tests:** 107 pytest tests (pytest-asyncio + httpx), including 60-way races and Redis-outage scenarios · Locust load tests
+- **Tests:** 121 pytest tests (pytest-asyncio + httpx), including 60-way races and Redis-outage scenarios · Locust load tests
 
 ## Architecture
 
@@ -76,7 +76,23 @@ cp .env.example .env              # optional; compose sets working defaults
 docker compose up -d --build      # api on :8000, postgres on :5433, redis on :6379
 docker compose exec api python -m app.seed                          # sample library, 2 floors, 20 seats
 docker compose exec api python -m app.manage create-admin admin@virginia.edu 'a-long-password'
-open http://localhost:8000/docs   # interactive API docs
+open http://localhost:8000         # the web app (sign up with any @virginia.edu address)
+open http://localhost:8000/docs    # interactive API docs
+```
+
+### Web app
+
+A small React + TypeScript (Vite, Tailwind) app in `frontend/`: log in or sign up, then one page
+with the floor map. Pick a floor, a date and a block of 30-minute slots, tap a free seat, hold it
+(5-minute countdown), confirm (the app sends an `Idempotency-Key`), or cancel your booking. Seats are
+coloured free / taken / mine and change live over the floor's WebSocket.
+
+The Docker image builds it in a Node stage and FastAPI serves the static files at `/`
+(`app/core/frontend.py`), so the UI and API share one origin locally and behind the ALB.
+After changing the frontend, `docker compose up -d --build` picks it up. For hot reload instead:
+
+```bash
+cd frontend && npm install && npm run dev   # http://localhost:5173, proxies API + WebSocket to :8000
 ```
 
 A full booking from the command line:
@@ -107,7 +123,7 @@ Bookings open 14 days ahead; times must be on :00 or :30.
 ### Tests
 
 ```bash
-docker compose exec api pytest -q        # 107 tests, ~6 s
+docker compose exec api pytest -q        # 121 tests, ~6 s
 ```
 
 Tests run against a separate `hooseat_test` database and Redis DB 15; the
@@ -214,7 +230,8 @@ app/
   api/        routers (thin: parse, call a service, shape the response)
   services/   business logic: holds, bookings, auth, rate_limit, seatmap, events, ws_hub, catalog
   models/     SQLAlchemy models        schemas/  Pydantic request/response models
-  core/       config, db, redis, security (JWT/bcrypt), errors, clock
+  core/       config, db, redis, security (JWT/bcrypt), errors, clock, frontend (serves the SPA)
+frontend/     React + TypeScript web app (built into the image, served at /)
 alembic/      migrations (0001 schema · 0002 hold_id · 0003 roles + refresh tokens)
 tests/        pytest suite
 loadtests/    Locust scenario, WebSocket listeners, integrity SQL, runner
