@@ -32,7 +32,16 @@ Everything on one laptop, so absolute numbers are a floor, not a ceiling:
 | Postgres / Redis | postgres:16 (`max_connections=200`), redis:7, stock settings |
 | Load generator | Locust 2.48.0, `FastHttpUser`, 4 processes, spawn rate 250 users/s (all 2,500 in 10 s), 3 min |
 
-Reproduce: `loadtests/run.sh 2500 250 3m 60` (see the README).
+## How to run it
+
+```bash
+loadtests/run.sh 2500 250 3m 60   # users, spawn rate per second, duration, WebSocket clients
+```
+
+The script restarts the API with 4 workers, seeds 2,500 students and a 50-seat floor, then
+runs Locust (4 processes) and 60 WebSocket listeners. When the run ends it checks Postgres with
+`loadtests/verify.sql`. Results go to `loadtests/results/`. Run `docker compose up -d`
+afterwards to put the API back in dev mode.
 
 ## Final result (run 3)
 

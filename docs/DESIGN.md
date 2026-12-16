@@ -18,6 +18,30 @@ can fail over, phones retry requests on flaky Wi-Fi, people double-click.
 Think of it as three locks, each cheaper and earlier than the next, with the
 last one being the only one that *has* to work.
 
+```mermaid
+sequenceDiagram
+    autonumber
+    participant S as Student
+    participant API
+    participant R as Redis
+    participant P as Postgres
+
+    S->>API: POST /holds {seat, 10:00 to 12:00}
+    API->>R: Lua: if any hold:{seat}:{slot} exists, fail,<br/>else SET all 4 slot keys PX 5 min (atomic)
+    R-->>API: ok (everyone else racing gets 409 here)
+    API->>P: any of these slots already booked?
+    API-->>S: 201 {hold_id, hold_token (signed), expires_at}
+    API--)R: PUBLISH floor:{id} "held" to every API instance, then WebSockets
+
+    S->>API: POST /bookings {hold_token} + Idempotency-Key
+    API->>P: same Idempotency-Key already used? return that booking
+    API->>R: do I still own every slot key? (MGET)
+    API->>P: BEGIN, lock my user row, re-check key,<br/>1 active booking? INSERT reservation + 4 slot rows, COMMIT
+    Note over P: UNIQUE(seat_id, slot_start) rejects<br/>any second booking, even if Redis failed
+    API->>R: release hold keys, bump seat-map version, PUBLISH "booked"
+    API-->>S: 201 booking (a retry with the same key gets the same 201)
+```
+
 **Lock 1: the hold (Redis, fast, temporary).** When you click a seat for
 10:00–12:00, the server asks Redis to place a sticky note on each 30-minute
 slot: `hold:{seat}:{10:00}`, `hold:{seat}:{10:30}`, and so on. One small Lua
