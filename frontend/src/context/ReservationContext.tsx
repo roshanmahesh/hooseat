@@ -18,10 +18,23 @@ import { useAuth } from "./AuthContext";
 
 const idemKey = (holdId: string) => `hooseat.idem.${holdId}`;
 
+/**
+ * Random v4 UUID. Not crypto.randomUUID(): browsers only expose that on
+ * secure origins (HTTPS or localhost), and the ALB serves plain HTTP until
+ * there's a domain + certificate. getRandomValues works everywhere.
+ */
+function uuid4(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6]! & 0x0f) | 0x40; // version 4
+  b[8] = (b[8]! & 0x3f) | 0x80; // RFC 4122 variant
+  const hex = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function idempotencyKeyFor(holdId: string): string {
   const existing = sessionStorage.getItem(idemKey(holdId));
   if (existing) return existing;
-  const key = crypto.randomUUID();
+  const key = uuid4();
   sessionStorage.setItem(idemKey(holdId), key);
   return key;
 }

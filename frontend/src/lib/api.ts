@@ -16,7 +16,10 @@
  *  - within a tab, concurrent callers share one in-flight refresh;
  *  - across tabs, refreshes take a Web Lock and read the token from storage
  *    only once inside it, so a tab that waited uses the token the previous
- *    holder just stored, never the one it rotated away.
+ *    holder just stored, never the one it rotated away. (Web Locks exist
+ *    only on secure origins; over the ALB's plain HTTP we fall back to the
+ *    per-tab guard, so two tabs refreshing in the same instant could still
+ *    trip reuse detection and need to log in again.)
  */
 
 import type { TokenPair } from "./types";
