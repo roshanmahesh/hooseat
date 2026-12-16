@@ -30,8 +30,9 @@ resource "aws_db_instance" "main" {
 
   # Single AZ to keep cost down. Multi-AZ is the first upgrade for a real
   # launch: Postgres is the source of truth for bookings.
-  multi_az                = false
-  backup_retention_period = 7
+  multi_az = false
+  # 1 day keeps demo costs low; use 7+ in production
+  backup_retention_period = 1
   # Demo environment: allow `terraform destroy` without a final snapshot.
   # For real data, set deletion_protection = true and skip_final_snapshot = false.
   deletion_protection = false

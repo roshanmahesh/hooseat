@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  AWS_REGION: us-east-1
+  AWS_REGION: us-east-2
   CONTAINER_NAME: api
 
 jobs:

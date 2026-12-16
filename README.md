@@ -20,7 +20,7 @@ burst), and 60/60 WebSocket clients receiving every update.
 flowchart LR
     client["Browser / phone"]
 
-    subgraph aws["AWS us-east-1"]
+    subgraph aws["AWS us-east-2"]
         alb["Application Load Balancer<br/>HTTP + WebSocket"]
         subgraph ecs["ECS Fargate service (2+ tasks)"]
             api1["API task<br/>FastAPI · WebSocket hub<br/>hold sweeper"]
@@ -169,7 +169,7 @@ The reasoning, tradeoffs and failure scenarios are in
 ## Deploying to AWS
 
 Nothing here has been applied; the Terraform only passes `fmt` and `validate`.
-Applying it creates billable resources: roughly **$75/month** at us-east-1
+Applying it creates billable resources: roughly **$75/month** at us-east-2
 on-demand list prices (ALB ≈ $16, Fargate 2 × 0.25 vCPU ≈ $18, RDS
 db.t4g.micro + storage ≈ $14, ElastiCache cache.t4g.micro ≈ $12, public IPv4
 addresses ≈ $15). That's an estimate; check current pricing.
